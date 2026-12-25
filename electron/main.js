@@ -80,6 +80,23 @@ app.on('second-instance', () => {
 // Remove global menu bar
 Menu.setApplicationMenu(null);
 
+// Block popup windows inside embedded Online Mode webviews
+app.on('web-contents-created', (_event, contents) => {
+  if (contents.getType() === 'webview') {
+    contents.setWindowOpenHandler(({ url }) => {
+      try {
+        const currentUrl = contents.getURL();
+        const currentHost = new URL(currentUrl).hostname;
+        const targetHost = new URL(url).hostname;
+        if (currentHost && targetHost === currentHost) {
+          contents.loadURL(url);
+        }
+      } catch {}
+      return { action: 'deny' };
+    });
+  }
+});
+
 function getAppIconPath() {
   const candidateIconPaths = [
     process.resourcesPath ? path.join(process.resourcesPath, 'icon.ico') : null,
@@ -170,7 +187,8 @@ function createWindow() {
       preload: path.join(__dirname, 'preload.js'),
       nodeIntegration: false,
       contextIsolation: true,
-      webSecurity: false // allow streaming localhost media
+      webSecurity: false, // allow streaming localhost media
+      webviewTag: true
     }
   });
 

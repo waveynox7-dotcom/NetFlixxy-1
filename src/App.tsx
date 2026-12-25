@@ -12,8 +12,12 @@ import { SettingsErrorBoundary } from './components/ErrorBoundary';
 import { NetflixNIcon } from './components/NetflixLogo';
 import { WatchedSection } from './components/WatchedSection';
 import { RatingModal } from './components/RatingModal';
+import { OnlineModeModal } from './components/OnlineModeModal';
+import { OnlineModeView } from './components/OnlineModeView';
 import { MediaItem, SeriesItem, EpisodeItem, WatchedShowItem } from './types/media';
 import { getSeriesResumeEpisode, getAllSeriesEpisodes, isEpisodeWatchedCompleted } from './utils/progress';
+
+const SAVED_ONLINE_URLS_KEY = 'netflixxy_online_urls';
 
 export default function App() {
   // Check if loaded into mini player window
@@ -47,6 +51,45 @@ export default function App() {
   const [playingEpisode, setPlayingEpisode] = useState<EpisodeItem | null>(null);
   const [startFromBeginning, setStartFromBeginning] = useState(false);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+  const [isOnlineMode, setIsOnlineMode] = useState(false);
+  const [onlineUrl, setOnlineUrl] = useState('');
+  const [isOnlineModalOpen, setIsOnlineModalOpen] = useState(false);
+  const [savedOnlineUrls, setSavedOnlineUrls] = useState<string[]>(() => {
+    try {
+      const raw = localStorage.getItem(SAVED_ONLINE_URLS_KEY);
+      return raw ? JSON.parse(raw) : [];
+    } catch {
+      return [];
+    }
+  });
+
+  const persistOnlineUrls = (urls: string[]) => {
+    setSavedOnlineUrls(urls);
+    try {
+      localStorage.setItem(SAVED_ONLINE_URLS_KEY, JSON.stringify(urls));
+    } catch {}
+  };
+
+  const handleSwitchToOnline = (url: string) => {
+    setOnlineUrl(url);
+    setIsOnlineMode(true);
+    setIsOnlineModalOpen(false);
+    if (!savedOnlineUrls.includes(url)) {
+      persistOnlineUrls([url, ...savedOnlineUrls].slice(0, 15));
+    }
+  };
+
+  const handleToggleSaveOnlineUrl = (url: string) => {
+    if (savedOnlineUrls.includes(url)) {
+      persistOnlineUrls(savedOnlineUrls.filter((u) => u !== url));
+    } else {
+      persistOnlineUrls([url, ...savedOnlineUrls].slice(0, 15));
+    }
+  };
+
+  const handleRemoveSavedOnlineUrl = (url: string) => {
+    persistOnlineUrls(savedOnlineUrls.filter((u) => u !== url));
+  };
 
   // Featured Hero Items for Slider (prioritizing Wednesday & Stranger Things, mixed with top movies, series, and anime)
   const featuredItems = useMemo(() => {
@@ -307,11 +350,19 @@ export default function App() {
       {/* Top Navbar */}
       <Navbar
         activeTab={activeTab}
-        setActiveTab={setActiveTab}
+        setActiveTab={(tab) => {
+          setIsOnlineMode(false);
+          setActiveTab(tab);
+        }}
         searchQuery={searchQuery}
-        setSearchQuery={setSearchQuery}
+        setSearchQuery={(q) => {
+          if (q && isOnlineMode) setIsOnlineMode(false);
+          setSearchQuery(q);
+        }}
         onOpenSettings={() => setIsSettingsOpen(true)}
         watchedCount={watchedShows.length}
+        onlineMode={isOnlineMode}
+        onOpenOnlineMode={() => setIsOnlineModalOpen(true)}
       />
 
       {/* Scan Progress Toast */}
@@ -338,7 +389,15 @@ export default function App() {
       )}
 
       {/* Main Content Area */}
-      {searchQuery.trim() ? (
+      {isOnlineMode && onlineUrl ? (
+        <OnlineModeView
+          url={onlineUrl}
+          savedUrls={savedOnlineUrls}
+          onChangeUrl={handleSwitchToOnline}
+          onToggleSaveUrl={handleToggleSaveOnlineUrl}
+          onExitOnlineMode={() => setIsOnlineMode(false)}
+        />
+      ) : searchQuery.trim() ? (
         // Search View
         <div style={{ paddingTop: '100px', paddingLeft: '50px', paddingRight: '50px' }}>
           <h2 style={{ fontSize: '24px', fontWeight: 700, marginBottom: '20px' }}>
@@ -606,6 +665,21 @@ export default function App() {
           />
         </SettingsErrorBoundary>
       )}
+
+      {/* Online Mode Modal */}
+      <OnlineModeModal
+        isOpen={isOnlineModalOpen}
+        isOnlineMode={isOnlineMode}
+        currentUrl={onlineUrl}
+        savedUrls={savedOnlineUrls}
+        onClose={() => setIsOnlineModalOpen(false)}
+        onSwitchToOnline={handleSwitchToOnline}
+        onSwitchToOffline={() => {
+          setIsOnlineMode(false);
+          setIsOnlineModalOpen(false);
+        }}
+        onRemoveSavedUrl={handleRemoveSavedOnlineUrl}
+      />
     </div>
   );
 }

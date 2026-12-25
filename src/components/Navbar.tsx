@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Search, Settings as SettingsIcon } from 'lucide-react';
+import { Search, Settings as SettingsIcon, Cloud } from 'lucide-react';
 import logoPng from '../assets/logo.png';
 
 interface NavbarProps {
@@ -9,6 +9,8 @@ interface NavbarProps {
   setSearchQuery: (query: string) => void;
   onOpenSettings: () => void;
   watchedCount?: number;
+  onlineMode?: boolean;
+  onOpenOnlineMode?: () => void;
 }
 
 export const Navbar: React.FC<NavbarProps> = ({
@@ -16,7 +18,9 @@ export const Navbar: React.FC<NavbarProps> = ({
   setActiveTab,
   searchQuery,
   setSearchQuery,
-  onOpenSettings
+  onOpenSettings,
+  onlineMode = false,
+  onOpenOnlineMode
 }) => {
   const [isScrolled, setIsScrolled] = useState(false);
   const [showSearchInput, setShowSearchInput] = useState(false);
@@ -152,6 +156,31 @@ export const Navbar: React.FC<NavbarProps> = ({
             />
           )}
         </div>
+
+        {/* Cloud / Online Mode Button */}
+        <button
+          onClick={onOpenOnlineMode}
+          title={onlineMode ? 'Online Mode Active (Click to switch or change URL)' : 'Switch to Online Mode'}
+          style={{
+            background: onlineMode ? 'rgba(229, 9, 20, 0.2)' : 'none',
+            border: onlineMode ? '1px solid rgba(229, 9, 20, 0.65)' : '1px solid transparent',
+            borderRadius: '6px',
+            color: onlineMode ? '#ff4d57' : '#fff',
+            cursor: 'pointer',
+            display: 'flex',
+            alignItems: 'center',
+            gap: '6px',
+            padding: onlineMode ? '4px 10px' : '4px',
+            transition: 'all 0.2s'
+          }}
+        >
+          <Cloud size={19} />
+          {onlineMode && (
+            <span style={{ fontSize: '12px', fontWeight: 700, letterSpacing: '0.03em' }}>
+              Online
+            </span>
+          )}
+        </button>
 
         {/* Settings Button */}
         <button
