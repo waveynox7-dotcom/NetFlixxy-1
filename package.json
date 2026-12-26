@@ -1,7 +1,7 @@
 {
   "name": "netflixxy",
   "productName": "NetFlixxy",
-  "version": "2.0.1",
+  "version": "2.0.11",
   "type": "module",
   "description": "Personal Netflix-style offline media browser and player for Windows",
   "main": "electron/main.js",
@@ -47,7 +47,8 @@
     "publish": {
       "provider": "github",
       "owner": "waveynox7-dotcom",
-      "repo": "NetFlixxy-1"
+      "repo": "NetFlixxy-1",
+      "releaseType": "release"
     },
     "directories": {
       "output": "release"
